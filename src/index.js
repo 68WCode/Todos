@@ -18,13 +18,16 @@ class App {
     this.lists = this.storage.getListMap();
     this.trash = this.storage.getTrash();
     this.updateLists();
+
     console.log(this.lists);
+
     this.lists.forEach((list, listId) => {
       this.lists.set(
         listId,
         new List(list.title, list.notes, list.id, list.todos),
       );
     });
+
     this.setupViews();
     this.bindEventListeners();
     this.render();
@@ -106,7 +109,9 @@ class App {
       this.updateLists();
       this.updateViews();
     };
-
+    // callback for when the notes of a list are changed in the list view that:
+    // updates the notes of the list in localStorage,
+    // and updates the notes of the corresponding list in the list view
     const onListNotesUpdate = (listId, newNotes) => {
       this.storage.updateList(listId, { notes: newNotes });
       this.updateLists();
@@ -116,8 +121,8 @@ class App {
     this.listView.bindOnNotesUpdate(onListNotesUpdate);
 
     // callback for when a todo view is requested in the list view that creates a new todo view for the requested todo and returns it
-    const onTodoViewRequested = (todo) => {
-      return this.createTodoView(todo);
+    const onTodoViewRequested = (todo, inParentListView = true) => {
+      return this.createTodoView(todo, inParentListView);
     };
     this.listView?.bindRequestTodoView(onTodoViewRequested);
 
@@ -150,7 +155,7 @@ class App {
     this.listView.bindOnDeleteList(deleteList);
   }
 
-  createTodoView(todo, editable = false) {
+  createTodoView(todo, inParentListView, editable = false) {
     const onTodoUpdate = (updates) => {
       todo = { ...todo, ...updates };
 
@@ -168,9 +173,21 @@ class App {
       this.updateViews();
     };
 
+    const addListTag = (todo) => {
+      let list = this.lists.get(todo.parentList);
+      if (list) {
+        let listTag = document.createElement("span");
+        listTag.textContent = list.title;
+      }
+    };
+
     let todoView = new TodoView(todo, editable);
     todoView.bindOnUpdateTodo(onTodoUpdate);
     todoView.bindOnDelete(onDeleteTodo);
+
+    if (!inParentListView) {
+      addListTag(todo);
+    }
 
     return todoView;
   }
@@ -188,7 +205,7 @@ class App {
 
     this.listView = new ListView();
 
-    this.todayView = new TodayView(this.getTodosToday());
+    this.todayView = new TodayView(this.getDueToday());
     this.todayView.bindRequestTodoView(onRequestTodoView);
 
     this.upcomingView = new UpcomingView(this.getUpcomingTodos());
@@ -202,7 +219,7 @@ class App {
     });
   }
 
-  getTodosToday() {
+  getDueToday() {
     const dueToday = {};
     const rightNow = new Date();
     const today = new Date(
@@ -213,6 +230,7 @@ class App {
 
     let lists = this.lists;
     for (const [id, list] of lists) {
+      console.log(list);
       let todos = list.todos;
       let todosToday = [];
       for (let todo of todos) {
@@ -237,7 +255,7 @@ class App {
 
   updateViews() {
     const todayView = () => {
-      let data = this.getTodosToday();
+      let data = this.getDueToday();
       this.todayView.todos = data;
       if (this.homeView.currentViewDisplayed == this.todayView)
         this.todayView.render();

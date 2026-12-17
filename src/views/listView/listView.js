@@ -46,6 +46,7 @@ export default class ListView {
 
     const setDate = document.createElement("button");
     setDate.textContent = "When";
+    this.elements.setDate = setDate;
 
     const duplicate = document.createElement("button");
     duplicate.textContent = "Duplicate";
@@ -54,7 +55,23 @@ export default class ListView {
     this.elements.deleteList = deleteList;
     deleteList.textContent = "Delete";
 
-    listOptionsPanel.append(completeList, setDate, duplicate, deleteList);
+    const optionsContainer = document.createElement("div");
+    this.elements.optionsContainer = optionsContainer;
+    optionsContainer.id = "options-container";
+    optionsContainer.append(completeList, setDate, duplicate, deleteList);
+
+    const dateContainer = document.createElement("div");
+    this.elements.dateContainer = dateContainer;
+    dateContainer.classList.add("hidden");
+    dateContainer.id = "date-container";
+    const dateInput = document.createElement("input");
+    dateInput.type = "date";
+    this.elements.dateInput = dateInput;
+    dateInput.id = "calendar-input";
+    dateInput.value = this.currentList?.dueDate || "";
+    dateContainer.appendChild(dateInput);
+
+    listOptionsPanel.append(optionsContainer, dateContainer);
     listOptionsPanel.classList.add("hidden");
 
     listOptionsMenu.append(listOptionsToggle, listOptionsPanel);
@@ -142,6 +159,11 @@ export default class ListView {
 
     this.elements.deleteList.addEventListener("click", () => {
       this.deleteList(this.currentList.id);
+    });
+
+    this.elements.setDate.addEventListener("click", () => {
+      this.elements.optionsContainer.classList.toggle("hidden");
+      this.elements.dateContainer.classList.toggle("hidden");
     });
   }
 

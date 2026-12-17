@@ -13,10 +13,18 @@ export default class StorageManager {
   }
 
   deleteList(listId) {
+    let list = this.getListMap().get(listId);
+
     let lists = this.getLists();
     lists = lists.filter((listPair) => listPair[0] != listId);
     lists = JSON.stringify(lists);
     localStorage.setItem("lists", lists);
+
+    if (list) {
+      let trash = JSON.parse(localStorage.getItem("trash") || "[]");
+      trash.push(list);
+      localStorage.setItem("trash", JSON.stringify(trash));
+    }
   }
 
   deleteTodo(listId, todoId) {

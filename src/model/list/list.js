@@ -5,11 +5,13 @@ export class List {
     notes = "",
     id = crypto.randomUUID(),
     todos = [],
+    dueDate = null,
   ) {
     this.title = title;
     this.id = id;
     this.notes = notes;
     this.todos = todos;
+    this.dueDate = dueDate;
   }
 
   addTodo(todo) {
@@ -30,6 +32,7 @@ export class List {
       title: this.title,
       notes: this.notes,
       todos: this.todos,
+      dueDate: this.dueDate,
     };
   }
 }

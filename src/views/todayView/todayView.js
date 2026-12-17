@@ -2,7 +2,7 @@ import "./todayView.css";
 export class TodayView {
   constructor(todosToday) {
     this.todos = todosToday;
-    this.elements = {};
+    this.lists = this.elements = {};
     this.setupViewElements();
   }
 
@@ -37,9 +37,6 @@ export class TodayView {
   renderTodos() {
     this.elements.todosSection.innerHTML = "";
     for (let [list, todos] of Object.entries(this.todos)) {
-      let listTitle = document.createElement("h3");
-      listTitle.textContent = list;
-      this.elements.todosSection.append(listTitle);
       for (let todo of todos) {
         let todoView = this.requestTodoView(todo);
         this.elements.todosSection.appendChild(todoView.getContent());
