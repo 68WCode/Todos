@@ -1,6 +1,7 @@
 import "./listView.css";
 import menuIcon from "../../icons/more_horiz_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg";
 import TodoView from "../todoView/todoView.js";
+import DatePicker from "../datePicker/datePicker.js";
 
 export default class ListView {
   constructor() {
@@ -60,16 +61,13 @@ export default class ListView {
     optionsContainer.id = "options-container";
     optionsContainer.append(completeList, setDate, duplicate, deleteList);
 
-    const dateContainer = document.createElement("div");
+    let dateContainer = document.createElement("div");
     this.elements.dateContainer = dateContainer;
-    dateContainer.classList.add("hidden");
     dateContainer.id = "date-container";
-    const dateInput = document.createElement("input");
-    dateInput.type = "date";
-    this.elements.dateInput = dateInput;
-    dateInput.id = "calendar-input";
-    dateInput.value = this.currentList?.dueDate || "";
-    dateContainer.appendChild(dateInput);
+    dateContainer.classList.add("hidden");
+    let datePicker = new DatePicker();
+    this.elements.datePicker = datePicker;
+    dateContainer.appendChild(datePicker.getContent());
 
     listOptionsPanel.append(optionsContainer, dateContainer);
     listOptionsPanel.classList.add("hidden");

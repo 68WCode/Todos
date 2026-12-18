@@ -79,6 +79,7 @@
     grid-template-areas: "tags options";
     grid-template-columns: 1fr auto;
     grid-area: options;
+    position: relative;
 }
 
 .todo-option-container .todo-tags {
@@ -97,9 +98,18 @@
 }
 
 #completion-date-bttn svg {
-    fill: #ddd;
+    fill: #818080;
 }
 
 .todo.selected {
     background-color: rgb(209,223,252);
+}
+
+.date-picker-container {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    position: absolute;
+    left: 50%;
+    top: 100%;
 }

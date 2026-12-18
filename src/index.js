@@ -10,6 +10,8 @@ import { TodayView } from "./views/todayView/todayView.js";
 import UpcomingView from "./views/upcomingView/upcomingView.js";
 import TrashView from "./views/trashView/trashView.js";
 
+import DatePicker from "./views/datePicker/datePicker.js";
+
 class App {
   constructor() {
     // window.localStorage.clear();
@@ -250,6 +252,8 @@ class App {
 
   render() {
     this.homeView.setCurrentViewDisplayed(this.todayView);
+    let calendarView = new DatePicker();
+    this.homeView.setCurrentViewDisplayed(calendarView);
     this.updateViews();
   }
 

@@ -1,5 +1,6 @@
 import calendarIcon from "../../icons/calendar_month_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg";
 import "./todoView.css";
+import DatePicker from "../datePicker/datePicker.js";
 
 export default class TodoView {
   constructor(todo, editMode = false) {
@@ -61,11 +62,13 @@ export default class TodoView {
       this.elements.calendarButton = calendarButton;
       calendarButton.classList.add("completion-date-bttn");
 
-      const dateInput = document.createElement("input");
-      this.elements.dateInput = dateInput;
-      dateInput.type = "date";
-      dateInput.classList.add("hidden");
-      dateInput.value = this.todo.completionDate;
+      const datePicker = new DatePicker();
+      this.elements.datePicker = datePicker;
+      const datePickerContainer = document.createElement("div");
+      this.elements.datePickerContainer = datePickerContainer;
+      datePickerContainer.classList.add("date-picker-container");
+      datePickerContainer.appendChild(datePicker.getContent());
+      datePickerContainer.classList.add("hidden");
     }
 
     const container = document.createElement("div");
@@ -96,9 +99,7 @@ export default class TodoView {
       if (this.elements.notes.value !== this.todo.notes) {
         updates.notes = this.elements.notes.value;
       }
-      if (this.elements.dateInput.value !== this.todo.completionDate) {
-        updates.completionDate = this.elements.dateInput.value;
-      }
+
       this.onUpdateTodo(updates);
     };
 
@@ -139,26 +140,19 @@ export default class TodoView {
 
     // event listener for the calendar button that appends the date input to the options container when clicked
     this.elements.calendarButton.addEventListener("click", () => {
-      this.elements.dateInput.classList.remove("hidden");
+      this.elements.datePickerContainer.classList.toggle("hidden");
     });
 
     this.elements.dateTag.addEventListener("click", (e) => {
       if (e.target == this.elements.removeDate) {
         this.onUpdateTodo({ completionDate: null });
       } else {
-        this.elements.dateInput.value = this.todo.completionDate;
-        this.elements.optionsContainer.appendChild(this.elements.dateInput);
-        this.elements.dateInput.classList.remove("hidden");
         this.elements.dateTag.classList.add("hidden");
       }
     });
 
     this.elements.removeDate.addEventListener("hover", (e) => {
       this.elements.removeDate.style.color = "black";
-    });
-
-    this.elements.dateInput.addEventListener("blur", (e) => {
-      runTodoUpdate();
     });
 
     this.elements.title.addEventListener("click", () => {
@@ -200,10 +194,8 @@ export default class TodoView {
     );
 
     this.elements.tags.appendChild(this.elements.dateTag);
-    this.elements.optionButtons.append(
-      this.elements.calendarButton,
-      this.elements.dateInput,
-    );
+    this.elements.optionButtons.append(this.elements.calendarButton);
+    this.elements.optionButtons.append(this.elements.datePickerContainer);
 
     if (this.todo.title.trim() == "") {
       this.elements.title.textContent = "Untitled Todo";
@@ -229,8 +221,6 @@ export default class TodoView {
     if (this.todo.completionDate) {
       this.displayDateTag();
     } else {
-      this.elements.dateInput.classList.add("hidden");
-      this.elements.dateInput.value = null;
       this.elements.dateTag.classList.add("hidden");
       this.elements.calendarButton.classList.remove("hidden");
     }
@@ -238,7 +228,6 @@ export default class TodoView {
 
   displayDateTag() {
     const hideDateOptions = () => {
-      this.elements.dateInput.classList.add("hidden");
       this.elements.calendarButton.classList.add("hidden");
     };
     this.elements.dateTag.classList.remove("hidden");

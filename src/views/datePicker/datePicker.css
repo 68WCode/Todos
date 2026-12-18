@@ -1,0 +1,34 @@
+#date-picker-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background-color: rgb(65, 67, 71);
+    border-radius: 16px;
+    padding: 0.5rem;
+    color: white;
+}
+
+#calendar-container {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+}
+
+#month-display-container button, #year-display-container button, #calendar-container button {
+    background-color: transparent;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    padding: 0.25rem;
+}
+
+#calendar-container button:hover{
+    background-color: rgb(106, 152, 248);
+ }
+
+#month-display-container, #year-display-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
