@@ -1,0 +1,11 @@
+.list-progress {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-block;
+
+    width: 25px;
+    aspect-ratio: 1 / 1;
+    align-self: center;
+    border: 3px solid rgb(49, 95, 189);
+    border-radius: 50%;
+ }

@@ -1,5 +1,6 @@
 import "./listView.css";
 import menuIcon from "../../icons/more_horiz_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg";
+import calendarIcon from "../../icons/calendar_month_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.svg";
 import TodoView from "../todoView/todoView.js";
 import DatePicker from "../datePicker/datePicker.js";
 
@@ -68,11 +69,38 @@ export default class ListView {
     let datePicker = new DatePicker();
     this.elements.datePicker = datePicker;
     dateContainer.appendChild(datePicker.getContent());
+    datePicker.bindOnDateSelected((date) => {
+      let datestring = date.toLocaleDateString("en-CA");
+      this.onDueDateUpdate(this.currentList.id, datestring);
+      dateContainer.blur();
+    });
 
-    listOptionsPanel.append(optionsContainer, dateContainer);
+    listOptionsPanel.append(optionsContainer);
     listOptionsPanel.classList.add("hidden");
 
     listOptionsMenu.append(listOptionsToggle, listOptionsPanel);
+
+    const tagSection = document.createElement("div");
+    tagSection.id = "tag-section";
+    this.elements.tagSection = tagSection;
+
+    const dateTagContainer = document.createElement("div");
+    this.elements.dateTagContainer = dateTagContainer;
+    const dateTag = document.createElement("p");
+    this.elements.dateTag = dateTag;
+    dateTag.classList.add("date-tag");
+    const iconWrapper = document.createElement("span");
+    iconWrapper.innerHTML = calendarIcon;
+    const textWrapper = document.createElement("span");
+    this.elements.dateText = textWrapper;
+    const removeDate = document.createElement("button");
+    removeDate.textContent = "X";
+    removeDate.classList.add("remove-date-tag");
+    this.elements.removeDate = removeDate;
+    dateTag.append(iconWrapper, textWrapper, removeDate);
+    dateTagContainer.appendChild(dateTag);
+
+    tagSection.append(dateTagContainer);
 
     const notes = document.createElement("textarea");
     notes.id = "notes";
@@ -84,7 +112,7 @@ export default class ListView {
     listProgress.type = "checkbox";
     this.elements.listProgress = listProgress;
 
-    listSection.append(listProgress, titleSection, notes);
+    listSection.append(listProgress, titleSection, tagSection, notes);
     titleSection.append(title, listOptionsMenu);
 
     const todosSection = document.createElement("div");
@@ -113,6 +141,10 @@ export default class ListView {
     this.deleteList = callback;
   }
 
+  bindOnDueDateUpdate(callback) {
+    this.onDueDateUpdate = callback;
+  }
+
   addEventListeners() {
     // event listener for the title that makes it editable when clicked
     // and calls the onSetTitle callback with the new title when the user presses enter or clicks away from the title
@@ -138,21 +170,11 @@ export default class ListView {
       this.onNotesUpdate(this.currentList.id, this.elements.notes.value);
     });
 
-    // document.addEventListener("click", (e) => {
-    //   const menuPanel = this.elements.listOptionsPanel;
-    //   if (
-    //     e.target != this.elements.listOptionsToggle &&
-    //     this.elements.listOptionsToggle.classList.contains("active") &&
-    //     !menuPanel.contains(e.target)
-    //   ) {
-    //     this.elements.listOptionsToggle.classList.toggle("active");
-    //     menuPanel.classList.toggle("hidden");
-    //   }
-    // });
-
     this.elements.listOptionsToggle.addEventListener("click", (e) => {
       this.elements.listOptionsPanel.classList.toggle("hidden");
       this.elements.listOptionsToggle.classList.toggle("active");
+      this.elements.listOptionsPanel.setAttribute("tabindex", "-1");
+      this.elements.listOptionsPanel.focus();
     });
 
     this.elements.deleteList.addEventListener("click", () => {
@@ -160,14 +182,52 @@ export default class ListView {
     });
 
     this.elements.setDate.addEventListener("click", () => {
-      this.elements.optionsContainer.classList.toggle("hidden");
+      this.elements.optionsPanel.classList.toggle("hidden");
+      this.elements.dateContainer.remove();
+      this.elements.optionsMenu.appendChild(this.elements.dateContainer);
       this.elements.dateContainer.classList.toggle("hidden");
+      this.elements.dateContainer.setAttribute("tabindex", "-1");
+      this.elements.dateContainer.focus();
+    });
+
+    this.elements.dateContainer.addEventListener("focusout", (e) => {
+      if (!this.elements.dateContainer.contains(e.relatedTarget))
+        this.elements.dateContainer.classList.add("hidden");
+    });
+
+    this.elements.listOptionsPanel.addEventListener("focusout", (e) => {
+      if (!this.elements.listOptionsPanel.contains(e.relatedTarget)) {
+        this.elements.listOptionsPanel.classList.add("hidden");
+        this.elements.listOptionsToggle.classList.toggle("active");
+      }
+    });
+
+    this.elements.dateTag.addEventListener("click", (e) => {
+      if (e.target != this.elements.removeDate) {
+        this.elements.dateContainer.remove();
+        this.elements.dateTagContainer.appendChild(this.elements.dateContainer);
+        this.elements.dateContainer.classList.toggle("hidden");
+        this.elements.dateContainer.setAttribute("tabindex", "-1");
+        this.elements.dateContainer.focus();
+      }
+    });
+
+    this.elements.removeDate.addEventListener("click", () => {
+      this.onDueDateUpdate(this.currentList.id, null);
     });
   }
 
   render(listChange = false) {
     const title = this.elements.title;
     title.textContent = this.currentList?.title;
+
+    const dateTag = this.elements.dateTag;
+    if (this.currentList?.dueDate) {
+      dateTag.classList.remove("hidden");
+      this.elements.dateText.textContent = this.currentList.dueDate;
+    } else {
+      dateTag.classList.add("hidden");
+    }
 
     const notes = this.elements.notes;
     notes.value = this.currentList?.notes;

@@ -18,13 +18,14 @@ export default class DatePicker {
   static DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   constructor(date = new Date()) {
-    const today = new Date();
+    this.today = new Date();
     this.date = date;
     this.calendarDisplayDate = this.date || new Date();
     this.elements = {};
+    this.elements.dayButtons = {};
     this.setupViewElements();
-    this.addEventListeners();
     this.render();
+    this.addEventListeners();
   }
 
   setupViewElements() {
@@ -105,6 +106,10 @@ export default class DatePicker {
       this.calendarDisplayDate.getFullYear();
   }
 
+  getDate() {
+    return this.date;
+  }
+
   renderCalendar() {
     this.elements.calendarContainer.innerHTML = "";
     for (let day of DatePicker.DAYS) {
@@ -134,13 +139,25 @@ export default class DatePicker {
 
     for (let i = 1; i <= lastDayOfMonth.getDate(); i++) {
       let dayButton = document.createElement("button");
-      dayButton.textContent = i;
+
+      dayButton.addEventListener("click", () => {
+        this.selectDate(
+          new Date(
+            this.calendarDisplayDate.getFullYear(),
+            this.calendarDisplayDate.getMonth(),
+            i,
+          ),
+        );
+      });
+
       if (
-        i === this.date.getDate() &&
-        this.calendarDisplayDate.getMonth() === this.date.getMonth() &&
-        this.calendarDisplayDate.getFullYear() === this.date.getFullYear()
+        i === this.today.getDate() &&
+        this.calendarDisplayDate.getMonth() === this.today.getMonth() &&
+        this.calendarDisplayDate.getFullYear() === this.today.getFullYear()
       ) {
         dayButton.textContent = "⭐️";
+      } else {
+        dayButton.textContent = i;
       }
       this.elements.calendarContainer.appendChild(dayButton);
     }
@@ -150,6 +167,17 @@ export default class DatePicker {
     this.renderMonthDisplay();
     this.renderYearDisplay();
     this.renderCalendar();
+  }
+
+  selectDate(date) {
+    this.date = date;
+    this.calendarDisplayDate = date;
+    this.onDateSelected(date);
+    console.log("Selected date:", this.date);
+  }
+
+  bindOnDateSelected(callback) {
+    this.onDateSelected = callback;
   }
 
   addEventListeners() {

@@ -11,6 +11,7 @@ import UpcomingView from "./views/upcomingView/upcomingView.js";
 import TrashView from "./views/trashView/trashView.js";
 
 import DatePicker from "./views/datePicker/datePicker.js";
+import { ListSummaryView } from "./views/listSummary/listSummary.js";
 
 class App {
   constructor() {
@@ -19,6 +20,7 @@ class App {
     this.root = document.querySelector("body");
     this.lists = this.storage.getListMap();
     this.trash = this.storage.getTrash();
+    this.listSummaryViews = [];
     this.updateLists();
 
     console.log(this.lists);
@@ -26,7 +28,7 @@ class App {
     this.lists.forEach((list, listId) => {
       this.lists.set(
         listId,
-        new List(list.title, list.notes, list.id, list.todos),
+        new List(list.title, list.notes, list.id, list.todos, list.dueDate),
       );
     });
 
@@ -43,7 +45,7 @@ class App {
         try {
           this.lists.set(
             listId,
-            new List(list.title, list.notes, list.id, list.todos),
+            new List(list.title, list.notes, list.id, list.todos, list.dueDate),
           );
         } catch (e) {
           console.error(`Error parsing list with id ${listId}:`, e);
@@ -119,12 +121,20 @@ class App {
       this.updateLists();
       this.updateViews();
     };
+
+    const onListDueDateUpdate = (listId, newDueDate) => {
+      this.storage.updateList(listId, { dueDate: newDueDate });
+      this.updateLists();
+      this.updateViews();
+    };
+
+    this.listView.bindOnDueDateUpdate(onListDueDateUpdate);
     this.listView.bindOnSetTitle(onSetTitle);
     this.listView.bindOnNotesUpdate(onListNotesUpdate);
 
     // callback for when a todo view is requested in the list view that creates a new todo view for the requested todo and returns it
-    const onTodoViewRequested = (todo, inParentListView = true) => {
-      return this.createTodoView(todo, inParentListView);
+    const onTodoViewRequested = (todo, displayListTitle = false) => {
+      return this.createTodoView(todo, displayListTitle, false);
     };
     this.listView?.bindRequestTodoView(onTodoViewRequested);
 
@@ -155,9 +165,23 @@ class App {
       this.updateViews();
     };
     this.listView.bindOnDeleteList(deleteList);
+
+    const onDateSelected = (date) => {
+      console.log("Date selected in App:", date);
+      // You can add additional logic here to handle the selected date
+    };
   }
 
-  createTodoView(todo, inParentListView, editable = false) {
+  onTodoUpdate(listId, todoId, updates) {
+    let todo = this.storage.getTodo(listId, todoId);
+    todo = { ...todo, ...updates };
+
+    this.storage.updateTodo(todo.parentList, todo.id, todo);
+    this.updateLists();
+    this.updateViews();
+  }
+
+  createTodoView(todo, displayListTitle = true, editable = false) {
     const onTodoUpdate = (updates) => {
       todo = { ...todo, ...updates };
 
@@ -183,15 +207,37 @@ class App {
       }
     };
 
-    let todoView = new TodoView(todo, editable);
+    let todoView = new TodoView(
+      todo,
+      this.lists.get(todo.parentList).title,
+      displayListTitle,
+      editable,
+    );
     todoView.bindOnUpdateTodo(onTodoUpdate);
     todoView.bindOnDelete(onDeleteTodo);
 
-    if (!inParentListView) {
-      addListTag(todo);
-    }
-
     return todoView;
+  }
+
+  createListSummary(listId) {
+    let list = this.lists.get(listId);
+    let listSummaryView = new ListSummaryView(list);
+    listSummaryView.bindOnRequestListView((listId) => {
+      this.listView.setCurrentList(list);
+      this.homeView.setCurrentViewDisplayed(this.listView);
+      this.updateViews();
+    });
+
+    listSummaryView.bindOnCompleteAll((listId) => {
+      let list = this.lists.get(listId);
+      for (let todo of list.todos) {
+        this.onTodoUpdate(listId, todo.id, { complete: true });
+      }
+    });
+
+    this.listSummaryViews.push(listSummaryView);
+
+    return listSummaryView;
   }
 
   setupViews() {
@@ -201,14 +247,20 @@ class App {
       return this.createTodoView(todo);
     };
 
+    const onRequestListSummary = (listId) => {
+      return this.createListSummary(listId);
+    };
+
     let lists = [...this.lists.values()];
 
     this.homeView = new HomeView(this.root, lists);
 
     this.listView = new ListView();
 
-    this.todayView = new TodayView(this.getDueToday());
+    let dueToday = this.getDueToday();
+    this.todayView = new TodayView(dueToday.lists, dueToday.todos);
     this.todayView.bindRequestTodoView(onRequestTodoView);
+    this.todayView.bindRequestListSummary(onRequestListSummary);
 
     this.upcomingView = new UpcomingView(this.getUpcomingTodos());
     this.upcomingView.bindRequestTodoView(onRequestTodoView);
@@ -222,7 +274,14 @@ class App {
   }
 
   getDueToday() {
-    const dueToday = {};
+    let getDueDate = (todoObject) => {
+      let due = todoObject.completionDate || todoObject.dueDate;
+
+      let [year, month, day] = due.split("-");
+      return new Date(year, String(month - 1), day);
+    };
+
+    const dueToday = { lists: [], todos: [] };
     const rightNow = new Date();
     const today = new Date(
       rightNow.getFullYear(),
@@ -232,19 +291,21 @@ class App {
 
     let lists = this.lists;
     for (const [id, list] of lists) {
-      console.log(list);
+      if (list.dueDate) {
+        if (getDueDate(list).getTime() == today.getTime())
+          dueToday.lists.push(list);
+      }
       let todos = list.todos;
       let todosToday = [];
       for (let todo of todos) {
         if (todo.completionDate) {
-          let [year, month, day] = todo.completionDate.split("-");
-          let completionDate = new Date(year, String(month - 1), day);
+          let completionDate = getDueDate(todo);
           if (completionDate.getTime() == today.getTime())
             todosToday.push(todo);
         }
       }
       if (todosToday.length > 0) {
-        dueToday[list.title] = todosToday;
+        dueToday.todos.push(...todosToday);
       }
     }
     return dueToday;
@@ -252,15 +313,14 @@ class App {
 
   render() {
     this.homeView.setCurrentViewDisplayed(this.todayView);
-    let calendarView = new DatePicker();
-    this.homeView.setCurrentViewDisplayed(calendarView);
     this.updateViews();
   }
 
   updateViews() {
     const todayView = () => {
       let data = this.getDueToday();
-      this.todayView.todos = data;
+      this.todayView.lists = data.lists;
+      this.todayView.todos = data.todos;
       if (this.homeView.currentViewDisplayed == this.todayView)
         this.todayView.render();
     };
@@ -312,9 +372,16 @@ class App {
       this.trashView.render();
     };
 
+    const listSummaryViews = () => {
+      for (let listSummaryView of this.listSummaryViews) {
+        listSummaryView.render();
+      }
+    };
+
     todayView();
     listView();
     upcomingView();
+    listSummaryViews();
     homeView();
     trashView();
   }

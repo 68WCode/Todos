@@ -1,13 +1,18 @@
 import "./todayView.css";
 export class TodayView {
-  constructor(todosToday) {
+  constructor(listsToday, todosToday) {
     this.todos = todosToday;
-    this.lists = this.elements = {};
+    this.lists = listsToday;
+    this.elements = {};
     this.setupViewElements();
   }
 
   bindRequestTodoView(callback) {
     this.requestTodoView = callback;
+  }
+
+  bindRequestListSummary(callback) {
+    this.requestListSummary = callback;
   }
 
   setupViewElements() {
@@ -31,16 +36,22 @@ export class TodayView {
   }
 
   render() {
+    this.elements.todosSection.innerHTML = "";
+    this.renderLists();
     this.renderTodos();
   }
 
+  renderLists() {
+    for (let list of this.lists) {
+      let listSummaryView = this.requestListSummary(list.id);
+      this.elements.todosSection.appendChild(listSummaryView.getContent());
+    }
+  }
+
   renderTodos() {
-    this.elements.todosSection.innerHTML = "";
-    for (let [list, todos] of Object.entries(this.todos)) {
-      for (let todo of todos) {
-        let todoView = this.requestTodoView(todo);
-        this.elements.todosSection.appendChild(todoView.getContent());
-      }
+    for (let todo of this.todos) {
+      let todoView = this.requestTodoView(todo);
+      this.elements.todosSection.appendChild(todoView.getContent());
     }
   }
 }

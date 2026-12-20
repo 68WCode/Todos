@@ -110,6 +110,9 @@ export default class StorageManager {
       if ("notes" in updates) {
         list["notes"] = updates.notes;
       }
+      if ("dueDate" in updates) {
+        list["dueDate"] = updates.dueDate;
+      }
       lists.set(listId, list);
       localStorage.setItem("lists", JSON.stringify([...lists]));
     }
@@ -152,6 +155,12 @@ export default class StorageManager {
       lists.set(listId, list);
       localStorage.setItem("lists", JSON.stringify([...lists]));
     }
+  }
+
+  getTodo(listId, todoId) {
+    let list = this.getListMap().get(listId);
+    let todo = list.todos.filter((todo) => todo.id == todoId)[0];
+    return todo;
   }
 
   getTrash() {

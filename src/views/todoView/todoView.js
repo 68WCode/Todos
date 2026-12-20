@@ -3,12 +3,14 @@ import "./todoView.css";
 import DatePicker from "../datePicker/datePicker.js";
 
 export default class TodoView {
-  constructor(todo, editMode = false) {
+  constructor(todo, parentList, displayListTitle, editMode = false) {
     this.todo = todo;
+    this.parentList = parentList;
     this.editMode = editMode;
     this.elements = {};
     this.viewElements = new Map();
     this.selected = false;
+    this.displayListTitle = displayListTitle;
     this.setupElements();
     this.addEventListeners();
     this.render();
@@ -24,9 +26,21 @@ export default class TodoView {
       this.elements.notes = notes;
       notes.classList.add("todo-notes");
 
+      const titleContainer = document.createElement("div");
+      this.elements.titleContainer = titleContainer;
+      titleContainer.id = "title-container";
+
       const title = document.createElement("h1");
       this.elements.title = title;
       title.tabIndex = 0;
+      titleContainer.appendChild(title);
+
+      const listTitle = document.createElement("span");
+      listTitle.classList.add("list-title");
+      listTitle.textContent = this.parentList;
+      this.elements.listTitle = listTitle;
+
+      titleContainer.appendChild(listTitle);
     }
 
     function optionElements() {
@@ -90,7 +104,13 @@ export default class TodoView {
   addEventListeners() {
     //  adds event listeners for the todo view elements, including the checkbox for marking the todo as complete and the title for editing the todo
 
-    // helper function that runs the onUpdateTodo callback with the updated todo when the user presses enter or clicks away from the title
+    // event listener for the date picker that calls the onUpdateTodo callback with the updated todo when a date is selected
+    this.elements.datePicker.bindOnDateSelected((date) => {
+      let datestring = date.toLocaleDateString("en-CA");
+      this.onUpdateTodo({ completionDate: datestring });
+    });
+
+    // helper function that runs the onUpdateTodo callback with the updated todo when the user presses enter or clicks away from the title or notes, and checks if the title or notes have changed before calling the callback
     const runTodoUpdate = () => {
       const updates = {};
       if (this.elements.title.textContent !== this.todo.title) {
@@ -148,6 +168,8 @@ export default class TodoView {
         this.onUpdateTodo({ completionDate: null });
       } else {
         this.elements.dateTag.classList.add("hidden");
+        this.elements.calendarButton.classList.remove("hidden");
+        this.elements.calendarButton.click();
       }
     });
 
@@ -183,7 +205,7 @@ export default class TodoView {
     this.elements.container.innerHTML = "";
     this.elements.container.append(
       this.elements.check,
-      this.elements.title,
+      this.elements.titleContainer,
       this.elements.notes,
       this.elements.optionsContainer,
     );
@@ -197,6 +219,9 @@ export default class TodoView {
     this.elements.optionButtons.append(this.elements.calendarButton);
     this.elements.optionButtons.append(this.elements.datePickerContainer);
 
+    if (!this.displayListTitle) {
+      this.elements.listTitle.classList.add("hidden");
+    }
     if (this.todo.title.trim() == "") {
       this.elements.title.textContent = "Untitled Todo";
       this.elements.title.classList.add("placeholder");
@@ -247,6 +272,8 @@ export default class TodoView {
       this.elements.title.textContent = "";
       this.elements.title.classList.remove("placeholder");
     }
+
+    this.elements.listTitle.classList.add("hidden");
 
     this.elements.notes.classList.remove("hidden");
     this.elements.optionsContainer.classList.remove("hidden");
